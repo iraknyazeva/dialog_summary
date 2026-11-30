@@ -12,3 +12,4 @@ peft
 tensorboard
 groq
 python-dotenv
+click
