@@ -10,3 +10,5 @@ unsloth-zoo
 trl
 peft
 tensorboard
+groq
+python-dotenv

@@ -1,6 +1,36 @@
 model_name: "Qwen/Qwen2.5-0.5B-Instruct"
 
 temperature: 0.0
-max_tokens: 100
+max_tokens: 150
 seed: 42
-num_examples: 100
+
+two_shot_examples:
+  - dialogue: |
+      #Person1#: Hi, Mr. Smith. I'm Doctor Hawkins. Why are you here today?
+      #Person2#: I found it would be a good idea to get a check-up.
+      #Person1#: Yes, well, you haven't had one for 5 years. You should have one every year.
+      #Person2#: I know. I figure as long as there is nothing wrong, why go see the doctor?
+      #Person1#: Well, the best way to avoid serious illnesses is to detect them early. So try to come at least once a year for your own good.
+      #Person2#: Ok.
+      #Person1#: Let me see here. Your eyes and ears look fine. Take a deep breath, please. Do you smoke, Mr. Smith?
+      #Person2#: Yes.
+      #Person1#: Smoking is the leading cause of lung cancer and heart disease, you know. You really should quit.
+      #Person2#: I've tried a hundred times, but I just can't seem to kick the habit.
+      #Person1#: Well, we have classes and some medications that might help. I'll give you more information before you leave.
+      #Person2#: Ok, thanks doctor.
+    summary: "Mr. Smith's getting a check-up, and Doctor Hawkins advises him to have one every year. Hawkins'll give some information about their classes and medications to help Mr. Smith quit smoking."
+
+  - dialogue: |
+      #Person1#: Hey, man. You wanna buy some weed?
+      #Person2#: Some what?
+      #Person1#: Weed! You know? Pot, Ganja, Mary Jane some chronic!
+      #Person2#: Oh, umm, no thanks.
+      #Person1#: I also have blow if you prefer to do a few lines.
+      #Person2#: No, I am ok, really.
+      #Person1#: Come on man! I even got dope and acid! Try some!
+      #Person2#: Do you really have all of these drugs? Where do you get them from?
+      #Person1#: I got my connections! Just tell me what you want and I can get it!
+      #Person2#: No, I am really ok. I am just going to go home.
+      #Person1#: Well, if you change your mind, come find me.
+      #Person2#: Ok, thanks.
+    summary: "#Person1# offers some drugs to #Person2#, but #Person2# refuses them."

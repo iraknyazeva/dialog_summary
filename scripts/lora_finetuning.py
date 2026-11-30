@@ -13,7 +13,8 @@ from trl import SFTTrainer, SFTConfig
 
 from src.utils.seed import set_seed
 
-def format_example(example, tokenizer):
+
+def format_example(example, tokenizer, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summary):
     messages = [
         {
             "role": "system",
@@ -23,18 +24,29 @@ def format_example(example, tokenizer):
                 "Use formal language. Do not continue the dialogue. Write only the summary."
             )
         },
+        {"role": "user", "content": f"Dialogue:\n{ex1_dialogue}"},
+        {"role": "assistant", "content": ex1_summary},
+        {"role": "user", "content": f"Dialogue:\n{ex2_dialogue}"},
+        {"role": "assistant", "content": ex2_summary},
         {"role": "user", "content": f"Dialogue:\n{example['dialogue']}"},
         {"role": "assistant", "content": example['summary']}
     ]
     text = tokenizer.apply_chat_template(messages, tokenize=False)
     return {'text': text}
 
+
 def main():
     with open('configs/data.yaml') as f:
-      data_cfg = yaml.safe_load(f)
+        data_cfg = yaml.safe_load(f)
 
     with open('configs/lora_finetuning.yaml') as f:
-      lora_cfg = yaml.safe_load(f)
+        lora_cfg = yaml.safe_load(f)
+
+    examples = lora_cfg.get("two_shot_examples", [])
+    ex1_dialogue = examples[0]["dialogue"].strip()
+    ex1_summary = examples[0]["summary"]
+    ex2_dialogue = examples[1]["dialogue"].strip()
+    ex2_summary = examples[1]["summary"]
 
     set_seed(data_cfg['seed'])
 
@@ -60,7 +72,7 @@ def main():
     train_df = pd.read_csv(data_cfg['train_path'])
     train_dataset = Dataset.from_pandas(train_df)
     train_dataset = train_dataset.map(
-        lambda x: format_example(x, tokenizer),
+        lambda x: format_example(x, tokenizer, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summary),
         remove_columns=train_dataset.column_names
     )
 
@@ -68,7 +80,7 @@ def main():
     val_df = pd.read_csv(data_cfg['val_path'])
     val_dataset = Dataset.from_pandas(val_df)
     val_dataset = val_dataset.map(
-        lambda x: format_example(x, tokenizer),
+        lambda x: format_example(x, tokenizer, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summary),
         remove_columns=val_dataset.column_names
     )
 
@@ -98,6 +110,7 @@ def main():
     trainer.train()
     model.save_pretrained(lora_cfg['output_dir'])
     tokenizer.save_pretrained(lora_cfg['output_dir'])
+
 
 if __name__ == "__main__":
     main()

@@ -85,7 +85,7 @@ def main():
 
     set_seed(data_cfg["seed"])
     
-    df = pd.read_csv(data_cfg["test_path"]).head(llm_cfg['num_examples'])
+    df = pd.read_csv(data_cfg["test_path"])
     dialogues = df[data_cfg["text_column"]].tolist()
     references = df[data_cfg["summary_column"]].tolist()
     
@@ -96,6 +96,12 @@ def main():
     
     outputs = llm.chat(messages_list, sampling_params)
     predictions = [out.outputs[0].text.strip() for out in outputs]
+
+    result_df = df.copy()
+    result_df["prediction"] = predictions
+    result_df[["dialogue", "summary", "prediction"]].to_csv(
+        "predictions_baseline.csv", index=False
+    )
     
     metrics = compute_metrics(predictions, references)
     
