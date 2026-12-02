@@ -16,6 +16,7 @@ load_dotenv()
 
 client = Groq(api_key=os.getenv('GROQ_API_KEY'))
 
+# шаблон промпта для судьи 
 JUDGE_PROMPT_TEMPLATE = '''You are an expert evaluator of dialogue summaries.
 
 Dialogue:
@@ -46,6 +47,7 @@ Comment: one short sentence
 
 
 def build_judge_prompt(dialogue: str, reference: str, prediction: str) -> str:
+    # собираем промпт 
     return JUDGE_PROMPT_TEMPLATE.format(
         dialogue=dialogue,
         reference=reference,
@@ -54,6 +56,7 @@ def build_judge_prompt(dialogue: str, reference: str, prediction: str) -> str:
 
 
 def parse_scores(text: str) -> dict:
+    # достаем числовые оценки судьи + комментарий 
     scores = {}
     for key in ['Faithfulness', 'Completeness', 'Conciseness', 'Fluency', 'Overall']:
         match = re.search(rf'{key}:\s*(\d)', text)
@@ -67,6 +70,7 @@ def parse_scores(text: str) -> dict:
 @click.option('--input', required=True, type=click.Path(exists=True))
 @click.option('--output', required=True, type=click.Path())
 def main(input, output):
+    # загрузка настроек судьи  
     with open('configs/llm_as_judge.yaml') as f:
         cfg = yaml.safe_load(f)
 
@@ -74,6 +78,7 @@ def main(input, output):
     temperature = cfg['temperature']
     max_tokens = cfg['max_tokens']
 
+    # читаем данные, ограничила до 250, потому что больше из лимита вылетает 
     df = pd.read_csv(input).head(250)
 
     results = []
@@ -85,6 +90,7 @@ def main(input, output):
         )
 
         try:
+            # запрос к модели-судье 
             response = client.chat.completions.create(
                 model=model,
                 messages=[{'role': 'user', 'content': prompt}],
@@ -94,6 +100,7 @@ def main(input, output):
             raw = response.choices[0].message.content
             scores = parse_scores(raw)
         except Exception as e:
+            # при ошибке записываем None и продолжаем 
             print(f'Error: {e}')
             scores = {k: None for k in ['Faithfulness', 'Completeness', 'Conciseness', 'Fluency', 'Overall', 'Comment']}
             raw = str(e)
@@ -106,9 +113,11 @@ def main(input, output):
             'raw_response': raw,
         })
 
+    # сохранение результата 
     result_df = pd.DataFrame(results)
     result_df.to_csv(output, index=False)
 
+    # подсчет средних оценок 
     print('Средние оценки')
     for col in ['Faithfulness', 'Completeness', 'Conciseness', 'Fluency', 'Overall']:
         mean_score = result_df[col].mean()
