@@ -12,7 +12,7 @@ from src.utils.seed import set_seed
 from src.evaluate.compute_metrics import compute_metrics
 
 
-def build_messages(dialogue):
+def build_messages(dialogue, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summary):
     return [
         {
             "role": "system",
@@ -22,18 +22,34 @@ def build_messages(dialogue):
                 "Use formal language. Do not continue the dialogue. Write only the summary."
             )
         },
-        {
-            "role": "user",
-            "content": f"Dialogue:\n{dialogue}"
-        }
-    ]
 
+        {"role": "user", "content": f"Dialogue:\n{ex1_dialogue}"},
+        {"role": "assistant", "content": ex1_summary},
+
+        {"role": "user", "content": f"Dialogue:\n{ex2_dialogue}"},
+        {"role": "assistant", "content": ex2_summary},
+
+        {"role": "user", "content": f"Dialogue:\n{dialogue}"},
+    ]
 
 def main():
     with open('configs/data.yaml') as f:
         data_cfg = yaml.safe_load(f)
+        
     with open('configs/baseline_llm.yaml') as f:
         llm_cfg = yaml.safe_load(f)
+
+    with open('configs/lora_finetuning.yaml') as f:
+        lora_cfg = yaml.safe_load(f)
+
+    # достаём 2-shot примеры из конфига
+    examples = lora_cfg.get("two_shot_examples", [])
+
+    ex1_dialogue = examples[0]["dialogue"].strip()
+    ex1_summary = examples[0]["summary"]
+
+    ex2_dialogue = examples[1]["dialogue"].strip()
+    ex2_summary = examples[1]["summary"]
 
     set_seed(data_cfg["seed"])
 
@@ -41,7 +57,10 @@ def main():
     dialogues = df[data_cfg["text_column"]].tolist()
     references = df[data_cfg["summary_column"]].tolist()
 
-    messages_list = [build_messages(d) for d in dialogues]
+    messages_list = [
+        build_messages(d, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summary)
+        for d in dialogues
+    ]
 
     llm = LLM(
         model="Qwen/Qwen2.5-0.5B-Instruct",
@@ -49,6 +68,7 @@ def main():
         max_loras=1,
         max_lora_rank=16,
         dtype="auto",
+        max_model_len=2048,
     )
 
     sampling_params = SamplingParams(
