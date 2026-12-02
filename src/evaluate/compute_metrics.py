@@ -9,6 +9,7 @@ def compute_metrics(predictions, references):
         use_stemmer=True
     )
     
+    # собираем F1 по каждому примеру
     rouge_scores = {'rouge1': [], 'rouge2': [], 'rougeL': []}
     for pred, ref in zip(predictions, references):
         scores = scorer.score(ref, pred)
@@ -16,7 +17,8 @@ def compute_metrics(predictions, references):
             rouge_scores[key].append(scores[key].fmeasure)
     
     n = len(predictions)
-    
+
+    # усредняем и переводим в проценты
     return {
         'BLEU': round(bleu.score, 2),
         'ROUGE-1': round(sum(rouge_scores['rouge1']) / n * 100, 2),
