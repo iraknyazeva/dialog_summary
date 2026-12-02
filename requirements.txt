@@ -1,0 +1,15 @@
+pandas
+rouge-score
+sacrebleu
+transformers
+torch
+datasets
+vllm
+unsloth
+unsloth-zoo
+trl
+peft
+tensorboard
+groq
+python-dotenv
+click
