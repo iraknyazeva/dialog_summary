@@ -13,7 +13,10 @@ from trl import SFTTrainer, SFTConfig
 
 from src.utils.seed import set_seed
 
-
+"""
+    форматирует пример в 2-shot виде:
+    system + пример1 + пример2 + целевой диалог + целевой summary.
+"""
 def format_example(example, tokenizer, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summary):
     messages = [
         {
@@ -31,17 +34,20 @@ def format_example(example, tokenizer, ex1_dialogue, ex1_summary, ex2_dialogue, 
         {"role": "user", "content": f"Dialogue:\n{example['dialogue']}"},
         {"role": "assistant", "content": example['summary']}
     ]
+    # применяем chat template модели
     text = tokenizer.apply_chat_template(messages, tokenize=False)
     return {'text': text}
 
 
 def main():
+    # загрузка конфигов 
     with open('configs/data.yaml') as f:
         data_cfg = yaml.safe_load(f)
 
     with open('configs/lora_finetuning.yaml') as f:
         lora_cfg = yaml.safe_load(f)
 
+    # достаём 2-shot примеры из конфига
     examples = lora_cfg.get("two_shot_examples", [])
     ex1_dialogue = examples[0]["dialogue"].strip()
     ex1_summary = examples[0]["summary"]
@@ -57,6 +63,7 @@ def main():
         load_in_4bit=True,
     )
 
+    # добавляем LoRA-адаптер
     model = FastLanguageModel.get_peft_model(
         model,
         r=lora_cfg["r"],
@@ -108,6 +115,7 @@ def main():
     )
 
     trainer.train()
+
     model.save_pretrained(lora_cfg['output_dir'])
     tokenizer.save_pretrained(lora_cfg['output_dir'])
 
