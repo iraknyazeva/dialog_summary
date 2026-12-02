@@ -97,7 +97,7 @@ python scripts/llm_as_judge.py --input predictions_lora.csv --output judge_resul
 |:-----------------------------|:-----:|:-------:|:-------:|:-------:|
 | Baseline без ML (first+last) | 6.52  | 21.72   | 4.20    | 18.32   |
 | Baseline LLM (2-shot)        | 10.57 | 33.72   | 10.27   | 26.62   |
-| **LoRA (2-shot)**            | **14.11** | **38.28** | **12.69** | **30.34** |
+| **LoRA (2-shot)**            | **17.14** | **40.13** | **14.7** | **32.19** |
 
 ### LLM-as-a-judge (qwen/qwen3.8-27b)
 
