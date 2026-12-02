@@ -11,7 +11,7 @@ from vllm.lora.request import LoRARequest
 from src.utils.seed import set_seed
 from src.evaluate.compute_metrics import compute_metrics
 
-
+# 2-shot промпт как был на обучении LoRA
 def build_messages(dialogue, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summary):
     return [
         {
@@ -33,6 +33,7 @@ def build_messages(dialogue, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summar
     ]
 
 def main():
+    # загружаем конфиги 
     with open('configs/data.yaml') as f:
         data_cfg = yaml.safe_load(f)
         
@@ -57,11 +58,13 @@ def main():
     dialogues = df[data_cfg["text_column"]].tolist()
     references = df[data_cfg["summary_column"]].tolist()
 
+    # собираем промпты для всех диалогов 
     messages_list = [
         build_messages(d, ex1_dialogue, ex1_summary, ex2_dialogue, ex2_summary)
         for d in dialogues
     ]
 
+    # загружаем модель и включаем поддержку LoRA 
     llm = LLM(
         model="Qwen/Qwen2.5-0.5B-Instruct",
         enable_lora=True,
@@ -77,12 +80,14 @@ def main():
         seed=llm_cfg["seed"],
     )
 
+    # путь к обученному адаптеру LoRA 
     lora_request = LoRARequest(
         lora_name="dialog_summary_lora",
         lora_int_id=1,
         lora_path="models/lora_adapter",
     )
 
+    # генерация с применением LoRA
     outputs = llm.chat(
         messages_list,
         sampling_params,
