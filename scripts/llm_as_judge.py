@@ -74,7 +74,7 @@ def main(input, output):
     temperature = cfg['temperature']
     max_tokens = cfg['max_tokens']
 
-    df = pd.read_csv(input).head(500)
+    df = pd.read_csv(input).head(250)
 
     results = []
     for _, row in tqdm(df.iterrows(), total=len(df), desc='Judging'):
