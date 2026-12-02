@@ -45,6 +45,7 @@ def build_messages(dialogue):
 
     ex2_summary = "#Person1# offers some drugs to #Person2#, but #Person2# refuses them."
 
+    # собираем в формате chat messages для qwen-instruct
     return [
         {
             "role": "system",
@@ -77,6 +78,7 @@ def build_messages(dialogue):
     ]
 
 def main():
+    # загрузка конфигов 
     with open('configs/data.yaml') as f:
         data_cfg = yaml.safe_load(f)
 
@@ -84,25 +86,30 @@ def main():
         llm_cfg = yaml.safe_load(f)
 
     set_seed(data_cfg["seed"])
-    
+
+    # загрузка данных
     df = pd.read_csv(data_cfg["test_path"])
     dialogues = df[data_cfg["text_column"]].tolist()
     references = df[data_cfg["summary_column"]].tolist()
-    
+
+    # собираем промпты для всез диалогов 
     messages_list = [build_messages(d) for d in dialogues]
-    
+
+    # запуск инференса через vLLM 
     llm = LLM(model="Qwen/Qwen2.5-0.5B-Instruct")
     sampling_params = SamplingParams(temperature=llm_cfg['temperature'], max_tokens=llm_cfg['max_tokens'], seed = llm_cfg["seed"])
     
     outputs = llm.chat(messages_list, sampling_params)
     predictions = [out.outputs[0].text.strip() for out in outputs]
 
+    # сохраняем для последующего llm-as-a-judge 
     result_df = df.copy()
     result_df["prediction"] = predictions
     result_df[["dialogue", "summary", "prediction"]].to_csv(
         "predictions_baseline.csv", index=False
     )
-    
+
+    # подсчет автоматических метрик 
     metrics = compute_metrics(predictions, references)
     
     with open('metrics.txt', 'w', encoding='utf-8') as f:
